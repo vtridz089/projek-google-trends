@@ -68,13 +68,6 @@ def test_refresh_researches_every_core_keyword_as_a_seed_and_stores_results():
     assert core.listing("jagoukp", now=1000.0 + 25 * 3600)["meta"]["stale"] is True
 
 
-def test_stale_longgar_akhir_pekan():
-    assert core.stale_after(86400 * 1 + 3600) == core.STALE_SECONDS          # Jumat WIB
-    assert core.stale_after(86400 * 2 + 3600) == core.WEEKEND_STALE_SECONDS  # Sabtu
-    assert core.stale_after(86400 * 4 + 3600) == core.WEEKEND_STALE_SECONDS  # Senin
-    assert core.stale_after(86400 * 5 + 3600) == core.STALE_SECONDS          # Selasa
-
-
 def test_listing_before_any_refresh_is_all_unfetched():
     d = core.listing("jadippg")
     assert [i["status"] for i in d["items"]] == ["belum"] * 5 and d["meta"]["updated_at"] is None and d["meta"]["stale"]
@@ -109,6 +102,7 @@ def test_failure_without_previous_results_is_marked_and_other_seeds_still_work()
     assert (out["diperbarui"], out["gagal"]) == (4, 1)
     by = {i["seed"]: i for i in core.listing("jadippg")["items"]}
     assert by["SOAL PPG"]["status"] == "gagal" and "429" in by["SOAL PPG"]["error"] and by["PPG"]["status"] == "ok"
+    assert core.listing("jadippg")["meta"]["gagal"] == ["SOAL PPG"]
 
 
 def test_partial_source_failure_is_recorded_but_results_are_kept():

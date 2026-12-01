@@ -840,9 +840,9 @@ function renderCore(d) {
   if (job && job.running) { note.textContent = "Memperbarui " + Math.min(job.done + 1, job.total) + "/" + job.total + (job.current ? ": " + job.current : "") + "… (bisa beberapa menit, halaman ini boleh ditinggalkan)"; note.hidden = false; }
   else if (m.sample) { note.textContent = "Ini data contoh (bukan dari Google), hanya untuk melihat tampilan. Klik Perbarui dari Google untuk data sebenarnya."; note.hidden = false; }
   else if (!m.updated_at) { note.textContent = "Keyword inti platform ini belum pernah diriset. Klik Perbarui dari Google (beberapa menit)."; note.hidden = false; }
-  else if (m.stale) { const jam = Math.round((m.stale_after || 86400) / 3600); note.textContent = "Data terakhir diperbarui " + fmtStamp(m.updated_at) + ", sudah lebih dari " + jam + " jam. Riset otomatis mungkin gagal. Klik Perbarui dari Google, atau laporkan ke admin bila terus begini."; note.classList.add("warn"); note.hidden = false; }
+  else if (m.gagal && m.gagal.length) { note.textContent = m.gagal.length + " dari " + m.total + " keyword inti gagal diriset: " + m.gagal.join(", ") + ". Hasil lama (bila ada) tetap ditampilkan. Klik Perbarui dari Google untuk mencoba lagi, atau lihat penyebabnya di keyword yang bertanda “gagal diambil”."; note.classList.add("warn"); note.hidden = false; }
   else note.hidden = true;
-  if (!m.stale) note.classList.remove("warn");
+  if (note.hidden || !(m.gagal && m.gagal.length)) note.classList.remove("warn");
   const open = new Set([...document.querySelectorAll("#seedlist details.seedbox[open] .sname")].map(n => n.textContent));
   const boxes = d.items.map(seedBox);
   $("seedlist").replaceChildren(...boxes);
