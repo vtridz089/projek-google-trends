@@ -320,9 +320,10 @@ def api_export(geo: str = DEFAULT_GEO, days: int = Query(30, ge=1, le=3650)):
 
 
 @app.post("/api/collect")
-def api_collect(geo: str = DEFAULT_GEO, source: str = DEFAULT_SOURCE):
+def api_collect(request: Request, geo: str = DEFAULT_GEO, source: str = DEFAULT_SOURCE):
     """Ambil data terbaru dari sumber, simpan ke database untuk hari ini.
-    Sumber 'mock' selalu menulis ke geo demo (XX)."""
+    Sumber 'mock' selalu menulis ke geo demo (XX). Hanya admin."""
+    _require_admin(request, "mengambil data dari sumber")
     try:
         collector = get_collector(source)
     except ValueError as exc:
@@ -346,9 +347,10 @@ def api_collect(geo: str = DEFAULT_GEO, source: str = DEFAULT_SOURCE):
 
 
 @app.post("/api/demo-seed")
-def api_demo_seed(days: int = Query(14, ge=1, le=60)):
+def api_demo_seed(request: Request, days: int = Query(14, ge=1, le=60)):
     """Isi riwayat N hari ke belakang dengan data contoh di geo demo (XX),
-    terpisah dari data nyata."""
+    terpisah dari data nyata. Hanya admin."""
+    _require_admin(request, "mengisi data contoh")
     collector = MockCollector()
     today = today_local()
     total = 0
@@ -479,6 +481,7 @@ def api_keyword_children(q: str = "", geo: str = DEFAULT_GEO, kanal: str = "", d
 
 @app.get("/api/research")
 def api_research(
+    request: Request,
     topic: str = "",
     geo: str = DEFAULT_GEO,
     cat: int = 0,
@@ -489,7 +492,9 @@ def api_research(
     """Riset topik: gabungan 4 rentang waktu (24 jam sampai 90 hari) dan turunan keyword teratas.
 
     Otomatis pekerjaan manual di Google Trends. Satu riset memakai sekitar 4 + ``expand`` permintaan
-    ke sumber data (hasil di-cache, jadi pengulangan cepat)."""
+    ke sumber data (hasil di-cache, jadi pengulangan cepat). ``refresh`` (abaikan cache) hanya untuk admin."""
+    if refresh:
+        _require_admin(request, "mengabaikan cache")
     try:
         explore_service.normalize_booming(topic, geo, cat, "now 7-d", "", 10)
     except ValueError as exc:
@@ -615,8 +620,9 @@ async def api_discovery_status(candidate_id: int, request: Request):
 
 
 @app.post("/api/discovery/run")
-def api_discovery_run(refresh: bool = False):
-    """Run discovery now for active watchlist topics; partial topic failures are retained."""
+def api_discovery_run(request: Request, refresh: bool = False):
+    """Run discovery now for active watchlist topics; partial topic failures are retained. Hanya admin."""
+    _require_admin(request, "menjalankan discovery")
     from datetime import date
     topics = [x for x in db.watchlist_list() if x["is_active"]]
     if not topics:

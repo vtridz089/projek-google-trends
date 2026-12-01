@@ -453,3 +453,7 @@ def test_api_admin_only_actions(client):
     assert client.delete("/api/platforms/jadiasn/riwayat?keyword=x y").status_code == 403
     assert client.post("/api/platforms/jadiasn/inti/refresh").status_code == 403
     assert client.get("/api/platforms/jadiasn/riwayat").status_code == 200   # melihat tetap boleh
+    for path in ("/api/collect?source=mock", "/api/demo-seed", "/api/discovery/run"):
+        assert client.post(path).status_code == 403
+    assert client.get("/api/research?topic=bumn&demo=true&refresh=true").status_code == 403
+    assert client.get("/api/research?topic=bumn&demo=true").status_code == 200   # riset biasa tetap boleh

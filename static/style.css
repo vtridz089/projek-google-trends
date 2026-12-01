@@ -570,3 +570,4 @@ button#newsreload { font-size: 13px; padding: 5px 12px; }
 #corenote.warn { background: var(--new-bg); color: var(--new); border-radius: 8px; padding: 8px 12px; }
 .noadmin #corerefresh, .noadmin #coredemo, .noadmin .hacts .adm { display: none; }
 .noadmin .stbtn { opacity: .6; cursor: not-allowed; }
+.noadmin label.check:has(#refresh) { display: none; }
