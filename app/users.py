@@ -56,6 +56,12 @@ def count() -> int:
         return conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
 
 
+def first_id() -> int | None:
+    """Id akun tertua (pemilik aplikasi); dipakai sebagai admin bila daftar admin tidak diatur."""
+    with closing(db.connect()) as conn:
+        return conn.execute("SELECT MIN(id) FROM users").fetchone()[0]
+
+
 def set_password(user_id: int, password_hash: str) -> None:
     with closing(db.connect()) as conn, conn:
         conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (password_hash, user_id))

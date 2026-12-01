@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="/static/favicon.png">
 <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
+<body class="noadmin">
 <div class="wrap">
   <header>
     <a class="brand" href="/platform" aria-label="Cerekey, ke daftar platform">
@@ -288,6 +288,7 @@ function paintStatus(box) {
 }
 function paintAllStatus() { document.querySelectorAll(".st").forEach(paintStatus); }
 async function chooseStatus(q, s, box, topic) {
+  if (document.body.classList.contains("noadmin")) { showMsg("Hanya admin yang bisa mengubah status Dipakai/Tidak.", "err"); return; }
   const k = keyKw(q), cur = HIST.get(k);
   if (box) box.classList.add("busy");
   try {
@@ -644,9 +645,9 @@ function renderHistory() {
   $("histlist").replaceChildren(...(rows.length ? rows.map(it => {
     const dig = extLink("Google ↗", googleUrl(it.keyword, it.geo), "Cari “" + it.keyword + "” di Google");
     const tr = extLink("Trends ↗", trendsUrl(it.keyword, it.geo), "Buka “" + it.keyword + "” di Google Trends");
-    const flip = el("button", { type: "button", text: it.status === "dipakai" ? "Jadi Tidak" : "Jadi Dipakai", title: "Ganti pilihan" });
+    const flip = el("button", { type: "button", class: "adm", text: it.status === "dipakai" ? "Jadi Tidak" : "Jadi Dipakai", title: "Ganti pilihan" });
     flip.addEventListener("click", () => chooseStatus(it.keyword, it.status === "dipakai" ? "tidak" : "dipakai"));
-    const del = el("button", { type: "button", text: "Hapus", title: "Hapus dari riwayat" });
+    const del = el("button", { type: "button", class: "adm", text: "Hapus", title: "Hapus dari riwayat" });
     del.addEventListener("click", async () => { HIST.set(keyKw(it.keyword), it.status); await chooseStatus(it.keyword, it.status); });
     return el("li", { class: "hitem" }, [
       el("span", { class: "hk", text: it.keyword }),
@@ -892,7 +893,8 @@ async function loadStatuses() {
 }
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); search(); });
-fetch("/api/session").then(r => r.ok ? r.json() : null).then(d => { if (d && d.auth && d.user) { $("whoname").textContent = d.user.name; $("who").hidden = false; } }).catch(() => {});
+fetch("/api/session").then(r => r.ok ? r.json() : null).then(d => { if (!d || !d.auth || (d.user && d.user.admin)) document.body.classList.remove("noadmin");
+  if (d && d.auth && d.user) { $("whoname").textContent = d.user.name; $("who").hidden = false; } }).catch(() => {});
 $("logout").addEventListener("click", async () => { try { await fetch("/api/logout", { method: "POST" }); } finally { location.assign("/login"); } });
 $("copyall").addEventListener("click", copyAll);
 $("csv").addEventListener("click", downloadCsv);

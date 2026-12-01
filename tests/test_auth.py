@@ -11,7 +11,7 @@ def _env(tmp_path, monkeypatch):
     monkeypatch.setenv("TRENDWATCH_AUTH", "on")
     monkeypatch.setenv("TRENDWATCH_DB", str(tmp_path / "a.db"))
     for k in ("TRENDWATCH_SECRET", "TRENDWATCH_SESSION_HOURS", "TRENDWATCH_SMTP_HOST", "TRENDWATCH_BASE_URL",
-              "TRENDWATCH_ADMIN_EMAIL", "TRENDWATCH_ADMIN_PASSWORD"):
+              "TRENDWATCH_ADMIN_EMAIL", "TRENDWATCH_ADMIN_EMAILS", "TRENDWATCH_ADMIN_PASSWORD"):
         monkeypatch.delenv(k, raising=False)
     db.init_db()
     users.init()
@@ -327,7 +327,7 @@ def test_api_requires_login_and_full_flow(client):
     assert client.get("/").status_code == 200 and client.get("/akun").status_code == 200
     assert client.get("/api/keywords?seed=cpns&demo=true").status_code == 200
     assert client.get("/login").status_code == 303
-    assert client.get("/api/session").json()["user"] == {"name": "Budi", "email": "budi@contoh.id"}
+    assert client.get("/api/session").json()["user"] == {"name": "Budi", "email": "budi@contoh.id", "admin": True}
 
     assert client.post("/api/password", json={"current": "salah", "new": "sandibaru99"}).status_code == 400
     assert client.post("/api/password", json={"current": "rahasia123", "new": "sandibaru99"}).status_code == 200
@@ -423,3 +423,33 @@ def test_kode_undangan(monkeypatch):
     monkeypatch.delenv("TRENDWATCH_INVITE_CODE")
     assert not auth.invite_required()
     assert auth.register("N", "iv2@c.id", "rahasia123", "7.7.7.8")["email"] == "iv2@c.id"
+
+
+def test_admin_default_is_oldest_account_then_env_list(monkeypatch):
+    a = make("pemilik@contoh.id", name="Pemilik")
+    b = make("biasa@contoh.id", name="Biasa")
+    assert auth.is_admin(a) and not auth.is_admin(b) and not auth.is_admin(None)
+    assert auth.public(a)["admin"] is True and auth.public(b)["admin"] is False
+    monkeypatch.setenv("TRENDWATCH_ADMIN_EMAILS", "Biasa@contoh.id; lain@contoh.id")
+    assert auth.is_admin(b) and not auth.is_admin(a)
+    monkeypatch.setenv("TRENDWATCH_ADMIN_EMAIL", "pemilik@contoh.id")
+    assert auth.is_admin(a) and auth.is_admin(b)
+
+
+def test_everyone_is_admin_when_auth_off(monkeypatch):
+    monkeypatch.setenv("TRENDWATCH_AUTH", "off")
+    assert auth.is_admin(None)
+
+
+def test_api_admin_only_actions(client):
+    admin = {"name": "A", "email": "a@c.id", "password": "rahasia123"}
+    assert client.post("/api/register", json=admin).status_code == 200
+    assert client.put("/api/platforms/jadiasn/riwayat", json={"keyword": "x y", "status": "dipakai"}).status_code == 200
+    assert client.post("/api/platforms/jadiasn/inti/refresh?demo=true").status_code == 200
+    client.post("/api/logout")
+    assert client.post("/api/register", json={"name": "B", "email": "b@c.id", "password": "rahasia123"}).status_code == 200
+    assert client.get("/api/session").json()["user"]["admin"] is False
+    assert client.put("/api/platforms/jadiasn/riwayat", json={"keyword": "x y", "status": "tidak"}).status_code == 403
+    assert client.delete("/api/platforms/jadiasn/riwayat?keyword=x y").status_code == 403
+    assert client.post("/api/platforms/jadiasn/inti/refresh").status_code == 403
+    assert client.get("/api/platforms/jadiasn/riwayat").status_code == 200   # melihat tetap boleh

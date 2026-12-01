@@ -129,8 +129,26 @@ def verify_token(token: str | None, now: float | None = None) -> dict | None:
     return user if user and hmac.compare_digest(fp, _fingerprint(user)) else None
 
 
+def admin_emails() -> set[str]:
+    raw = f"{os.environ.get('TRENDWATCH_ADMIN_EMAIL', '')},{os.environ.get('TRENDWATCH_ADMIN_EMAILS', '')}"
+    return {e.strip().lower() for e in re.split(r"[,;\s]+", raw) if e.strip()}
+
+
+def is_admin(user: dict | None) -> bool:
+    """Admin = email ada di TRENDWATCH_ADMIN_EMAIL(S); bila daftar itu kosong, akun tertua (pemilik) yang jadi admin.
+    Login dimatikan (TRENDWATCH_AUTH=off, pengembangan lokal) = semua boleh."""
+    if not enabled():
+        return True
+    if not user:
+        return False
+    emails = admin_emails()
+    if emails:
+        return user["email"].strip().lower() in emails
+    return user["id"] == users.first_id()
+
+
 def public(user: dict) -> dict:
-    return {"name": user["name"], "email": user["email"]}
+    return {"name": user["name"], "email": user["email"], "admin": is_admin(user)}
 
 
 def safe_next(target: str | None) -> str:

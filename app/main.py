@@ -122,6 +122,11 @@ def _is_https(request: Request) -> bool:
     return request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").lower() == "https"
 
 
+def _require_admin(request: Request, action: str) -> None:
+    if not auth.is_admin(request.state.user):
+        raise HTTPException(403, f"Hanya admin yang bisa {action}.")
+
+
 def _auth_error(exc: auth.AuthError) -> HTTPException:
     return HTTPException(exc.status, exc.message, headers={"Retry-After": str(exc.retry_after)} if exc.retry_after else None)
 
@@ -687,9 +692,10 @@ def api_core_list(slug: str):
 
 
 @app.post("/api/platforms/{slug}/inti/refresh")
-def api_core_refresh(slug: str, demo: bool = False):
+def api_core_refresh(slug: str, request: Request, demo: bool = False):
     """Mulai riset ulang semua keyword inti platform ini di latar belakang (progres ada di GET .../inti, meta.job).
-    demo=true mengisi data contoh, bukan dari Google."""
+    demo=true mengisi data contoh, bukan dari Google. Hanya admin."""
+    _require_admin(request, "memperbarui data dari Google")
     p = _platform(slug)
     try:
         job = core.start_refresh(p.slug, demo=demo)
@@ -716,7 +722,8 @@ def api_history_statuses(slug: str):
 
 @app.put("/api/platforms/{slug}/riwayat")
 def api_history_set(slug: str, body: HistoryBody, request: Request):
-    """Tandai satu keyword 'dipakai' atau 'tidak' (menggantikan pilihan sebelumnya)."""
+    """Tandai satu keyword 'dipakai' atau 'tidak' (menggantikan pilihan sebelumnya). Hanya admin."""
+    _require_admin(request, "mengubah status keyword")
     p = _platform(slug)
     user = request.state.user or {}
     try:
@@ -728,8 +735,9 @@ def api_history_set(slug: str, body: HistoryBody, request: Request):
 
 
 @app.delete("/api/platforms/{slug}/riwayat")
-def api_history_clear(slug: str, keyword: str = ""):
-    """Hapus pilihan satu keyword dari riwayat (kembali ke belum dipilih)."""
+def api_history_clear(slug: str, request: Request, keyword: str = ""):
+    """Hapus pilihan satu keyword dari riwayat (kembali ke belum dipilih). Hanya admin."""
+    _require_admin(request, "mengubah status keyword")
     p = _platform(slug)
     try:
         removed = history.clear(p.slug, keyword)
