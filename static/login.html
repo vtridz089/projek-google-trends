@@ -40,6 +40,8 @@
   <form id="form" class="card auth" novalidate>
     <h1 id="title">Masuk</h1>
     <div class="sub" id="subtitle">Cerekey · Keyword research</div>
+    <label class="field" data-f="invite" hidden><span>Kode undangan</span>
+      <input id="invite" type="text" autocomplete="off" maxlength="100"></label>
     <label class="field" data-f="name"><span>Nama</span>
       <input id="name" type="text" autocomplete="name" maxlength="80"></label>
     <label class="field" data-f="email"><span>Email</span>
@@ -64,7 +66,7 @@ const $ = (id) => document.getElementById(id);
 const MODES = {
   "/login":  { title: "Masuk", sub: "Masuk untuk lanjut meriset keyword", btn: "Masuk", fields: ["email", "password"], pw: "current-password",
                alt: [["/lupa", "Lupa kata sandi?"], ["/daftar", "Buat akun"]] },
-  "/daftar": { title: "Buat akun", sub: "Daftar gratis untuk mulai meriset keyword", btn: "Daftar", fields: ["name", "email", "password", "confirm"], pw: "new-password",
+  "/daftar": { title: "Buat akun", sub: "Daftar gratis untuk mulai meriset keyword", btn: "Daftar", fields: ["invite", "name", "email", "password", "confirm"], pw: "new-password",
                alt: [["/login", "Sudah punya akun? Masuk"]] },
   "/lupa":   { title: "Lupa kata sandi", sub: "Kami kirim tautan pengaturan ulang ke email Anda", btn: "Kirim tautan", fields: ["email"],
                alt: [["/login", "Kembali ke halaman masuk"]] },
@@ -77,6 +79,7 @@ const next = qs.get("next") || "/";
 if (location.pathname !== "/login") document.title = mode.title + " · Cerekey";
 $("title").textContent = mode.title; $("subtitle").textContent = mode.sub; $("go").textContent = mode.btn;
 document.querySelectorAll("[data-f]").forEach(l => { l.hidden = !mode.fields.includes(l.dataset.f); });
+if (location.pathname === "/daftar") fetch("/api/auth-info").then(r => r.json()).then(d => { $("invite").closest("label").hidden = !d.invite; }).catch(() => {});
 if (mode.pw) $("password").autocomplete = mode.pw;
 $("pwhint").hidden = !(mode.pw === "new-password");
 if (location.pathname === "/reset") $("pwlabel").textContent = "Kata sandi baru";
@@ -92,8 +95,8 @@ async function post(url, body) {
 }
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault(); show(""); 
-  const v = { name: $("name").value, email: $("email").value, password: $("password").value };
-  const need = mode.fields.filter(f => f !== "confirm" && !String(v[f] || "").trim());
+  const v = { name: $("name").value, email: $("email").value, password: $("password").value, invite: $("invite").value };
+  const need = mode.fields.filter(f => f !== "confirm" && !(f === "invite" && $("invite").closest("label").hidden) && !String(v[f] || "").trim());
   if (need.length) { show("Lengkapi semua isian.", "err"); return; }
   if (mode.fields.includes("confirm") && v.password !== $("confirm").value) { show("Kata sandi dan ulangannya tidak sama.", "err"); return; }
   $("go").disabled = true;

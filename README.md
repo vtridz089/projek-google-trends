@@ -177,6 +177,7 @@ memakai format yang sama hari ini. Cara memastikannya: jalankan tanpa data conto
 | `TRENDWATCH_AUTH` | `on` | Login selalu wajib. Isi `off` hanya untuk pengembangan lokal (menonaktifkan seluruh login) |
 | `TRENDWATCH_SESSION_HOURS` | `168` | Lama sesi login (7 hari) |
 | `TRENDWATCH_SECRET` | (dibuat otomatis, disimpan di database) | Kunci penanda tangan sesi |
+| `TRENDWATCH_INVITE_CODE` | (kosong) | Bila diisi, halaman `/daftar` meminta kode undangan ini; kosong = pendaftaran terbuka. Disarankan diisi di situs publik agar kuota SerpApi tidak dipakai orang asing |
 | `TRENDWATCH_ADMIN_EMAIL`, `TRENDWATCH_ADMIN_PASSWORD`, `TRENDWATCH_ADMIN_NAME` | (kosong) | Membuat satu akun saat start bila belum ada (berguna di hosting yang databasenya hilang saat restart) |
 | `TRENDWATCH_SMTP_HOST`, `_PORT` (587), `_USER`, `_PASSWORD`, `_FROM`, `_SSL` | (kosong) | Server email untuk mengirim tautan lupa kata sandi |
 | `TRENDWATCH_BASE_URL` | (alamat dari permintaan) | Alamat publik aplikasi untuk tautan di email reset, mis. `https://app.contoh.id` |

@@ -197,8 +197,20 @@ def _guard(throttle: Throttle, key: str, what: str) -> None:
 # --------------------------------------------------------------------------- aksi
 
 
-def register(name: str, email: str, password: str, ip: str) -> dict:
+def invite_code() -> str:
+    return os.environ.get("TRENDWATCH_INVITE_CODE", "").strip()
+
+
+def invite_required() -> bool:
+    return bool(invite_code())
+
+
+def register(name: str, email: str, password: str, ip: str, invite: str = "") -> dict:
     _guard(REGISTER, ip, "mendaftar")
+    need = invite_code()
+    if need and not hmac.compare_digest((invite or "").strip().encode(), need.encode()):
+        REGISTER.fail(ip)
+        raise AuthError(403, "Kode undangan salah. Minta kodenya ke admin.")
     name = " ".join((name or "").split())
     if not 1 <= len(name) <= 80:
         raise AuthError(400, "Nama wajib diisi (maksimal 80 karakter).")

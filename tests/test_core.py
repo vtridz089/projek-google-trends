@@ -68,6 +68,13 @@ def test_refresh_researches_every_core_keyword_as_a_seed_and_stores_results():
     assert core.listing("jagoukp", now=1000.0 + 25 * 3600)["meta"]["stale"] is True
 
 
+def test_stale_longgar_akhir_pekan():
+    assert core.stale_after(86400 * 1 + 3600) == core.STALE_SECONDS          # Jumat WIB
+    assert core.stale_after(86400 * 2 + 3600) == core.WEEKEND_STALE_SECONDS  # Sabtu
+    assert core.stale_after(86400 * 4 + 3600) == core.WEEKEND_STALE_SECONDS  # Senin
+    assert core.stale_after(86400 * 5 + 3600) == core.STALE_SECONDS          # Selasa
+
+
 def test_listing_before_any_refresh_is_all_unfetched():
     d = core.listing("jadippg")
     assert [i["status"] for i in d["items"]] == ["belum"] * 5 and d["meta"]["updated_at"] is None and d["meta"]["stale"]

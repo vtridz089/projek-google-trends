@@ -92,6 +92,7 @@ class LoginBody(BaseModel):
 
 
 class RegisterBody(BaseModel):
+    invite: str = ""
     name: str = ""
     email: str = ""
     password: str = ""
@@ -208,12 +209,17 @@ def api_session(request: Request):
     return {"auth": auth.enabled(), "user": auth.public(user) if user else None}
 
 
+@app.get("/api/auth-info")
+def api_auth_info():
+    return {"invite": auth.invite_required()}
+
+
 @app.post("/api/register")
 def api_register(body: RegisterBody, request: Request):
     if not auth.enabled():
         raise HTTPException(404, "Login tidak diaktifkan.")
     try:
-        user = auth.register(body.name, body.email, body.password, _client_ip(request))
+        user = auth.register(body.name, body.email, body.password, _client_ip(request), body.invite)
     except auth.AuthError as exc:
         raise _auth_error(exc) from exc
     return _session_response(request, user, {"next": "/"})

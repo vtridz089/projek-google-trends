@@ -567,3 +567,4 @@ button#newsreload { font-size: 13px; padding: 5px 12px; }
 .kid .kacts a { color: var(--accent); font-size: 13px; text-decoration: none; }
 .kid .kacts a:hover { text-decoration: underline; }
 .kid .kacts a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#corenote.warn { background: var(--new-bg); color: var(--new); border-radius: 8px; padding: 8px 12px; }

@@ -409,3 +409,17 @@ def test_halaman_masuk_bisa_diindeks_dan_dashboard_tidak(monkeypatch):
     assert "Allow: /login" in robots.text and "Disallow: /api/" in robots.text
     assert "https://contoh.example/sitemap.xml" in robots.text
     assert "<loc>https://contoh.example/login</loc>" in c.get("/sitemap.xml").text
+
+
+def test_kode_undangan(monkeypatch):
+    monkeypatch.setenv("TRENDWATCH_INVITE_CODE", "rahasia-kelompok")
+    assert auth.invite_required()
+    with pytest.raises(auth.AuthError) as e:
+        auth.register("N", "iv1@c.id", "rahasia123", "7.7.7.7", "salah")
+    assert e.value.status == 403
+    with pytest.raises(auth.AuthError):
+        auth.register("N", "iv1@c.id", "rahasia123", "7.7.7.7")
+    assert auth.register("N", "iv1@c.id", "rahasia123", "7.7.7.7", " rahasia-kelompok ")["email"] == "iv1@c.id"
+    monkeypatch.delenv("TRENDWATCH_INVITE_CODE")
+    assert not auth.invite_required()
+    assert auth.register("N", "iv2@c.id", "rahasia123", "7.7.7.8")["email"] == "iv2@c.id"

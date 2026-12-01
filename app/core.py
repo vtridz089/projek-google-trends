@@ -19,6 +19,12 @@ from . import db, explore, explore_service, keyword_research, trends_web
 from .explore import ExploreError
 
 STALE_SECONDS = 24 * 3600
+WEEKEND_STALE_SECONDS = 72 * 3600  # riset hanya Senin-Jumat: Sabtu, Minggu, dan Senin wajar bila datanya dari Jumat
+
+
+def stale_after(now: float) -> int:
+    """Batas umur data (detik) sebelum dianggap basi; lebih longgar Sabtu-Senin (WIB) karena tak ada riset akhir pekan."""
+    return WEEKEND_STALE_SECONDS if time.gmtime(now + 7 * 3600).tm_wday in (0, 5, 6) else STALE_SECONDS
 MAX_ITEMS = 1000              # batas pengaman saja: semua keyword nyata disimpan (yang sedang naik berada di atas)
 MAX_CONSECUTIVE_FAILS = 2     # berhenti lebih awal bila Google/sumber gagal berturut-turut
 GEO = "ID"
@@ -398,7 +404,7 @@ def listing(slug: str, geo: str = GEO, now: float | None = None) -> dict:
     return {"items": items, "meta": {
         "total": len(items), "ok": sum(1 for i in items if i["status"] == "ok"),
         "naik": sum((i["summary"] or {}).get("naik", 0) for i in items),
-        "updated_at": updated, "stale": updated is None or now - updated > STALE_SECONDS,
+        "updated_at": updated, "stale_after": stale_after(now), "stale": updated is None or now - updated > stale_after(now),
         "sample": bool(sources) and sources <= {"mock"}, "job": job_state(slug), **_schedule_meta()}}
 
 
