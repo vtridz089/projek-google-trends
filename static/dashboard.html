@@ -347,16 +347,19 @@ function gainCell(g, label, idx) {
 const KIDS = new Map();
 const currentKanal = () => ["youtube", "bing"].filter(k => $("k-" + k).checked).join(",");
 const hasAll = (q, base) => { const w = new Set(q.toLowerCase().match(/\w+/g) || []); return (base.toLowerCase().match(/\w+/g) || []).every(x => w.has(x)); };
+function googleUrl(q, geo) { return "https://www.google.com/search?q=" + encodeURIComponent(q) + (geo ? "&gl=" + String(geo).toLowerCase() : ""); }
+function trendsUrl(q, geo) { return "https://trends.google.com/trends/explore?q=" + encodeURIComponent(q) + "&geo=" + encodeURIComponent(String(geo || "ID").toUpperCase()) + "&date=now%207-d"; }
+function extLink(text, href, title) { return el("a", { href, target: "_blank", rel: "noopener noreferrer", text, title }); }
 function kidRow(k, d) {
   const copy = el("button", { type: "button", class: "copy", text: "Salin", title: "Salin “" + k.query + "”" });
   copy.addEventListener("click", async () => flash(copy, await copyText(k.query), "“" + k.query + "” disalin"));
-  const dig = el("button", { type: "button", text: "Telusuri", title: "Pakai sebagai seed baru" });
-  dig.addEventListener("click", () => openResearch(k.query));
+  const gg = extLink("Google ↗", googleUrl(k.query, d.geo), "Cari “" + k.query + "” di Google");
+  const tr = extLink("Trends ↗", trendsUrl(k.query, d.geo), "Buka “" + k.query + "” di Google Trends");
   const g = k.naik_24j || k.naik_7h || k.naik_90h;
   const tags = el("span", { class: "tags" }, [el("span", { class: "pill", text: k.maksud_label })]);
   if (g) tags.append(el("span", { class: "pill lv-tinggi", text: "naik " + (g.breakout ? "Breakout" : g.label) }));
   return el("li", { class: "kid" }, [el("span", { class: "kq", text: k.query }), tags, statusControl(k.query, d.seed),
-    el("span", { class: "kacts" }, [copy, dig])]);
+    el("span", { class: "kacts" }, [copy, gg, tr])]);
 }
 function showKids(panel, r, d, kids, loading, error) {
   const head = el("div", { class: "kidhead" }, [el("b", { text: "Turunan dari “" + r.query + "”" }),
@@ -429,10 +432,8 @@ function titlesBox(r) {
 function row(r, d) {
   const copy = el("button", { type: "button", class: "copy", text: "Salin", title: "Salin “" + r.query + "”" });
   copy.addEventListener("click", async () => flash(copy, await copyText(r.query), "“" + r.query + "” disalin"));
-  const dig = el("button", { type: "button", text: "Telusuri", title: "Pakai sebagai seed baru" });
-  dig.addEventListener("click", () => openResearch(r.query));
-  const serp = el("a", { href: "https://www.google.com/search?q=" + encodeURIComponent(r.query) + (d.geo ? "&gl=" + d.geo.toLowerCase() : ""),
-                         target: "_blank", rel: "noopener noreferrer", text: "Google ↗", title: "Lihat hasil pencarian untuk keyword ini" });
+  const serp = extLink("Google ↗", googleUrl(r.query, d.geo), "Lihat hasil pencarian untuk keyword ini di Google");
+  const tr = extLink("Trends ↗", trendsUrl(r.query, d.geo), "Buka keyword ini di Google Trends");
   const tags = el("div", { class: "tags" }, r.maksud_label ? [el("span", { class: "pill", text: r.maksud_label })] : []);
   if (r.baru) tags.append(el("span", { class: "pill pat-baru", text: "baru" }));
   if (r.pertanyaan) tags.append(el("span", { class: "pill", text: "pertanyaan" }));
@@ -459,7 +460,7 @@ function row(r, d) {
       el("div", { class: "kmeta" }, [el("div", { class: "kst" }, [statusControl(r.query, d.seed), titleBtn]),
         el("div", { class: "src", text: r.sumber.map(s => SOURCE_LABEL[s]).join(" · ") })])]),
     gainCell(r.naik_24j, "24 jam", 1), gainCell(r.naik_7h, "7 hari", 2), gainCell(r.naik_90h, "90 hari", 3),
-    el("div", { class: "acts" }, [copy, dig, serp]),
+    el("div", { class: "acts" }, [copy, serp, tr]),
     panel, tb.box,
   ]);
 }
@@ -641,8 +642,8 @@ function renderHistory() {
   if (H.user && !users.includes(H.user)) H.user = "";
   $("h-user").replaceChildren(el("option", { value: "", text: "Semua nama" }), ...users.map(u => { const o = el("option", { value: u, text: u }); if (u === H.user) o.selected = true; return o; }));
   $("histlist").replaceChildren(...(rows.length ? rows.map(it => {
-    const dig = el("a", { href: "https://www.google.com/search?q=" + encodeURIComponent(it.keyword) + (it.geo ? "&gl=" + String(it.geo).toLowerCase() : ""),
-                          target: "_blank", rel: "noopener noreferrer", text: "Telusuri ↗", title: "Telusuri “" + it.keyword + "” di Google" });
+    const dig = extLink("Google ↗", googleUrl(it.keyword, it.geo), "Cari “" + it.keyword + "” di Google");
+    const tr = extLink("Trends ↗", trendsUrl(it.keyword, it.geo), "Buka “" + it.keyword + "” di Google Trends");
     const flip = el("button", { type: "button", text: it.status === "dipakai" ? "Jadi Tidak" : "Jadi Dipakai", title: "Ganti pilihan" });
     flip.addEventListener("click", () => chooseStatus(it.keyword, it.status === "dipakai" ? "tidak" : "dipakai"));
     const del = el("button", { type: "button", text: "Hapus", title: "Hapus dari riwayat" });
@@ -652,7 +653,7 @@ function renderHistory() {
       el("span", {}, [el("span", { class: "pill st-pill-" + it.status, text: STATUS_LABEL[it.status] })]),
       el("span", { class: "ht", text: it.seed || "–", title: "Topik (seed) saat keyword ini ditandai" }),
       el("span", { class: "hw" }, [it.user || "–", el("span", { class: "sub", text: fmtDate(it.updated_at) })]),
-      el("span", { class: "hacts" }, [dig, flip, del]),
+      el("span", { class: "hacts" }, [dig, tr, flip, del]),
     ]);
   }) : [el("li", { class: "empty", text: total ? "Tidak ada yang cocok dengan saringan." : "Belum ada keyword yang ditandai. Cari keyword di tab Keyword research, lalu pilih Dipakai atau Tidak." })]));
 }
@@ -694,7 +695,7 @@ function winItems(it) {
   return it.items.filter(r => winGain(r, coreWin)).sort((a, b) => winVal(b, coreWin) - winVal(a, coreWin) || a.rank - b.rank);
 }
 // Pencarian terkait Google Trends (Naik dan Top) untuk kurun waktu terpilih, sama seperti di trends.google.com.
-// Barisnya memakai tampilan yang sama dengan keyword lain (Dipakai/Tidak, kenaikan, Salin, Telusuri, Google).
+// Barisnya memakai tampilan yang sama dengan keyword lain (Dipakai/Tidak, kenaikan, Salin, Google, Trends).
 let trTab = "naik";  // Rising queries lebih berguna, jadi jadi tampilan awal
 function trendsPanel(it) {
   const w = coreWin || "24j", list = ((it.summary || {}).terkait || {})[w];

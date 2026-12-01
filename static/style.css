@@ -563,3 +563,7 @@ button#newsreload { font-size: 13px; padding: 5px 12px; }
 .hacts a { color: var(--accent); font-size: 13px; text-decoration: none; }
 .hacts a:hover { text-decoration: underline; }
 .hacts a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+.kid .kacts a { color: var(--accent); font-size: 13px; text-decoration: none; }
+.kid .kacts a:hover { text-decoration: underline; }
+.kid .kacts a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
